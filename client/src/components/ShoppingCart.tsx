@@ -2,40 +2,70 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/com
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Minus, Plus, X } from "lucide-react";
-import { useState } from "react";
-
-interface CartItem {
-  id: string;
-  name: string;
-  price: number;
-  quantity: number;
-  image: string;
-}
+import { useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface ShoppingCartProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  items?: CartItem[];
+  items?: any[];
 }
 
-export default function ShoppingCart({ open, onOpenChange, items: initialItems = [] }: ShoppingCartProps) {
-  const [items, setItems] = useState<CartItem[]>(initialItems);
+export default function ShoppingCart({ open, onOpenChange, items = [] }: ShoppingCartProps) {
+  const { toast } = useToast();
 
-  const updateQuantity = (id: string, delta: number) => {
-    setItems(prev => prev.map(item => 
-      item.id === id 
-        ? { ...item, quantity: Math.max(1, item.quantity + delta) }
-        : item
-    ));
-    console.log('Updated quantity for:', id, delta);
+  const updateCartMutation = useMutation({
+    mutationFn: async ({ id, quantity }: { id: string; quantity: number }) => {
+      const res = await apiRequest("PATCH", `/api/cart/${id}`, { quantity });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+    },
+  });
+
+  const removeCartMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/cart/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      toast({ title: "Item removed from cart" });
+    },
+  });
+
+  const checkoutMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/orders", { paymentMethod: "card" });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      onOpenChange(false);
+      toast({ title: "Order placed successfully!", description: "Thank you for your purchase" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Checkout failed", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const updateQuantity = (id: string, newQuantity: number) => {
+    if (newQuantity < 1) return;
+    updateCartMutation.mutate({ id, quantity: newQuantity });
   };
 
   const removeItem = (id: string) => {
-    setItems(prev => prev.filter(item => item.id !== id));
-    console.log('Removed item:', id);
+    removeCartMutation.mutate(id);
   };
 
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => {
+    const price = parseFloat(item.product?.price || 0);
+    return sum + price * item.quantity;
+  }, 0);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -58,8 +88,8 @@ export default function ShoppingCart({ open, onOpenChange, items: initialItems =
                 <div key={item.id} className="flex gap-4" data-testid={`cart-item-${item.id}`}>
                   <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-md bg-muted">
                     <img
-                      src={item.image}
-                      alt={item.name}
+                      src={item.product?.imageUrl || ''}
+                      alt={item.product?.name || 'Product'}
                       className="h-full w-full object-cover"
                       data-testid={`img-cart-item-${item.id}`}
                     />
@@ -67,7 +97,7 @@ export default function ShoppingCart({ open, onOpenChange, items: initialItems =
                   <div className="flex flex-1 flex-col">
                     <div className="flex justify-between">
                       <h4 className="font-medium" data-testid={`text-cart-item-name-${item.id}`}>
-                        {item.name}
+                        {item.product?.name || 'Unknown'}
                       </h4>
                       <Button
                         variant="ghost"
@@ -80,14 +110,15 @@ export default function ShoppingCart({ open, onOpenChange, items: initialItems =
                       </Button>
                     </div>
                     <p className="text-sm text-muted-foreground" data-testid={`text-cart-item-price-${item.id}`}>
-                      ${item.price.toFixed(2)}
+                      ${parseFloat(item.product?.price || 0).toFixed(2)}
                     </p>
                     <div className="mt-2 flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => updateQuantity(item.id, -1)}
+                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                        disabled={item.quantity <= 1}
                         data-testid={`button-decrease-${item.id}`}
                       >
                         <Minus className="h-3 w-3" />
@@ -99,7 +130,7 @@ export default function ShoppingCart({ open, onOpenChange, items: initialItems =
                         variant="outline"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => updateQuantity(item.id, 1)}
+                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
                         data-testid={`button-increase-${item.id}`}
                       >
                         <Plus className="h-3 w-3" />
@@ -123,10 +154,11 @@ export default function ShoppingCart({ open, onOpenChange, items: initialItems =
               <Button
                 className="w-full"
                 size="lg"
-                onClick={() => console.log('Checkout clicked')}
+                onClick={() => checkoutMutation.mutate()}
+                disabled={checkoutMutation.isPending}
                 data-testid="button-checkout"
               >
-                Proceed to Checkout
+                {checkoutMutation.isPending ? "Processing..." : "Proceed to Checkout"}
               </Button>
             </SheetFooter>
           </>

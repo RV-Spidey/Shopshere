@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/lib/auth";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import ProductCard from "@/components/ProductCard";
@@ -6,52 +9,56 @@ import CategoryCard from "@/components/CategoryCard";
 import ShoppingCart from "@/components/ShoppingCart";
 import Footer from "@/components/Footer";
 import ThemeToggle from "@/components/ThemeToggle";
+import AuthDialog from "@/components/AuthDialog";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import type { Product, Category } from "@shared/schema";
 
 import heroImage from '@assets/generated_images/Hero_banner_lifestyle_image_1846eee0.png';
-import headphonesImage from '@assets/generated_images/Wireless_headphones_product_69069bc7.png';
-import smartwatchImage from '@assets/generated_images/Smartwatch_product_photo_d6144e07.png';
-import keyboardImage from '@assets/generated_images/Mechanical_keyboard_product_53a4dd08.png';
-import backpackImage from '@assets/generated_images/Laptop_backpack_product_603bc025.png';
-import mouseImage from '@assets/generated_images/Wireless_mouse_product_e8d14e29.png';
-import speakerImage from '@assets/generated_images/Bluetooth_speaker_product_ddbd04a8.png';
-import electronicsCategory from '@assets/generated_images/Electronics_category_banner_dec1736c.png';
-import accessoriesCategory from '@assets/generated_images/Accessories_category_banner_71e74d2b.png';
 
 export default function Home() {
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [cartOpen, setCartOpen] = useState(false);
-  const [cartItems, setCartItems] = useState<any[]>([]);
+  const [authOpen, setAuthOpen] = useState(false);
 
-  const products = [
-    { id: '1', name: 'Premium Wireless Headphones', price: 199.99, image: headphonesImage, rating: 4.8 },
-    { id: '2', name: 'Smart Watch Pro', price: 299.99, image: smartwatchImage, rating: 4.7 },
-    { id: '3', name: 'Mechanical Gaming Keyboard', price: 149.99, image: keyboardImage, rating: 4.9 },
-    { id: '4', name: 'Premium Laptop Backpack', price: 79.99, image: backpackImage, rating: 4.6 },
-    { id: '5', name: 'Wireless Ergonomic Mouse', price: 59.99, image: mouseImage, rating: 4.5 },
-    { id: '6', name: 'Portable Bluetooth Speaker', price: 89.99, image: speakerImage, rating: 4.8 },
-  ];
+  const { data: products = [] } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+  });
 
-  const categories = [
-    { id: 'electronics', name: 'Electronics', image: electronicsCategory, productCount: 250 },
-    { id: 'accessories', name: 'Accessories', image: accessoriesCategory, productCount: 180 },
-  ];
+  const { data: categories = [] } = useQuery<Category[]>({
+    queryKey: ["/api/categories"],
+  });
+
+  const { data: cartItems = [] } = useQuery<any[]>({
+    queryKey: ["/api/cart"],
+    enabled: !!user,
+  });
+
+  const addToCartMutation = useMutation({
+    mutationFn: async (productId: string) => {
+      const res = await apiRequest("POST", "/api/cart", { productId, quantity: 1 });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      toast({ title: "Added to cart" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
 
   const handleAddToCart = (productId: string) => {
-    const product = products.find(p => p.id === productId);
-    if (product) {
-      setCartItems(prev => {
-        const existing = prev.find(item => item.id === productId);
-        if (existing) {
-          return prev.map(item => 
-            item.id === productId 
-              ? { ...item, quantity: item.quantity + 1 }
-              : item
-          );
-        }
-        return [...prev, { ...product, quantity: 1 }];
-      });
+    if (!user) {
+      setAuthOpen(true);
+      toast({ title: "Please login to add items to cart" });
+      return;
     }
+    addToCartMutation.mutate(productId);
   };
+
+  const cartItemCount = cartItems.reduce((sum: number, item: any) => sum + item.quantity, 0);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -60,8 +67,15 @@ export default function Home() {
       </div>
 
       <Header 
-        cartItemCount={cartItems.reduce((sum, item) => sum + item.quantity, 0)}
-        onCartClick={() => setCartOpen(true)}
+        cartItemCount={cartItemCount}
+        onCartClick={() => {
+          if (!user) {
+            setAuthOpen(true);
+            return;
+          }
+          setCartOpen(true);
+        }}
+        onAccountClick={() => setAuthOpen(true)}
       />
 
       <main className="flex-1">
@@ -75,7 +89,12 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {categories.map((category) => (
-              <CategoryCard key={category.id} {...category} />
+              <CategoryCard 
+                key={category.id} 
+                id={category.id}
+                name={category.name}
+                image={category.imageUrl || ''}
+              />
             ))}
           </div>
         </section>
@@ -91,7 +110,12 @@ export default function Home() {
             {products.map((product) => (
               <ProductCard
                 key={product.id}
-                {...product}
+                id={product.id}
+                name={product.name}
+                price={parseFloat(product.price)}
+                image={product.imageUrl}
+                rating={parseFloat(product.rating || "0")}
+                inStock={product.stock > 0}
                 onAddToCart={handleAddToCart}
               />
             ))}
@@ -117,6 +141,8 @@ export default function Home() {
         onOpenChange={setCartOpen}
         items={cartItems}
       />
+
+      <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />
     </div>
   );
 }
