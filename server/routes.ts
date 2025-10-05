@@ -88,6 +88,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/categories/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const category = await storage.updateCategory(id, updates);
+      if (!category) {
+        return res.status(404).json({ error: "Category not found" });
+      }
+      res.json(category);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
   app.get("/api/products", async (req, res) => {
     const { categoryId } = req.query;
     
@@ -235,6 +249,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(orders);
   });
 
+  // Admin can update order status (e.g., confirm an order)
+  app.patch("/api/admin/orders/:id/status", requireAdmin, async (req, res) => {
+    try {
+      const { status } = req.body as { status?: string };
+      if (!status) {
+        return res.status(400).json({ error: "status is required" });
+      }
+      const updated = await storage.updateOrderStatus(req.params.id, status);
+      if (!updated) return res.status(404).json({ error: "Order not found" });
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
   app.get("/api/orders/:id", requireAuth, async (req, res) => {
     const order = await storage.getOrder(req.params.id);
     if (!order) {
@@ -257,6 +286,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/admin/orders", requireAdmin, async (req, res) => {
     const orders = await storage.getAllOrders();
     res.json(orders);
+  });
+
+  app.delete("/api/admin/orders/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteOrder(req.params.id);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
   });
 
   const httpServer = createServer(app);

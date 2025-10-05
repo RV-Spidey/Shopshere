@@ -5,11 +5,16 @@ import { Minus, Plus, X } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import type { CartItem, Product } from "@shared/schema";
+
+interface CartItemWithProduct extends CartItem {
+  product: Product;
+}
 
 interface ShoppingCartProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  items?: any[];
+  items?: CartItemWithProduct[];
 }
 
 export default function ShoppingCart({ open, onOpenChange, items = [] }: ShoppingCartProps) {
@@ -63,7 +68,7 @@ export default function ShoppingCart({ open, onOpenChange, items = [] }: Shoppin
   };
 
   const subtotal = items.reduce((sum, item) => {
-    const price = parseFloat(item.product?.price || 0);
+    const price = parseFloat(item.product?.price || "0");
     return sum + price * item.quantity;
   }, 0);
 
@@ -110,7 +115,7 @@ export default function ShoppingCart({ open, onOpenChange, items = [] }: Shoppin
                       </Button>
                     </div>
                     <p className="text-sm text-muted-foreground" data-testid={`text-cart-item-price-${item.id}`}>
-                      ${parseFloat(item.product?.price || 0).toFixed(2)}
+                      ${parseFloat(item.product?.price || "0").toFixed(2)}
                     </p>
                     <div className="mt-2 flex items-center gap-2">
                       <Button

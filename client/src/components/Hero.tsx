@@ -6,13 +6,15 @@ interface HeroProps {
   subtitle?: string;
   imageUrl: string;
   onShopNow?: () => void;
+  onViewDeals?: () => void;
 }
 
 export default function Hero({ 
   title = "Discover Premium Products",
   subtitle = "Shop the latest collection with exclusive deals and free shipping",
   imageUrl,
-  onShopNow
+  onShopNow,
+  onViewDeals
 }: HeroProps) {
   return (
     <div className="relative h-[70vh] w-full overflow-hidden">
@@ -49,6 +51,10 @@ export default function Hero({
             <Button
               size="lg"
               variant="outline"
+              onClick={() => {
+                onViewDeals?.();
+                console.log('View deals clicked');
+              }}
               className="backdrop-blur-sm bg-white/5 hover:bg-white/15 border-white/30 text-white"
               data-testid="button-view-deals"
             >

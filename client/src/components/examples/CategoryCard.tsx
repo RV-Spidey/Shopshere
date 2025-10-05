@@ -1,5 +1,4 @@
 import CategoryCard from '../CategoryCard'
-import categoryImage from '@assets/generated_images/Electronics_category_banner_dec1736c.png'
 
 export default function CategoryCardExample() {
   return (
@@ -7,7 +6,7 @@ export default function CategoryCardExample() {
       <CategoryCard
         id="electronics"
         name="Electronics"
-        image={categoryImage}
+        image="https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&h=400&fit=crop&crop=center"
         productCount={250}
       />
     </div>

@@ -5,7 +5,22 @@ export async function seedDatabase() {
   try {
     const existing = await storage.getAllCategories();
     if (existing.length > 0) {
-      console.log('✓ Database already seeded');
+      console.log('✓ Database already seeded, updating category images...');
+      
+      // Update existing categories with new images
+      for (const category of existing) {
+        if (category.name === "Electronics") {
+          await storage.updateCategory(category.id, {
+            imageUrl: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&h=400&fit=crop&crop=center"
+          });
+          console.log('✓ Updated Electronics category image');
+        } else if (category.name === "Accessories") {
+          await storage.updateCategory(category.id, {
+            imageUrl: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&h=400&fit=crop&crop=center"
+          });
+          console.log('✓ Updated Accessories category image');
+        }
+      }
       return;
     }
 
@@ -28,20 +43,20 @@ export async function seedDatabase() {
     const electronicsCategory = await storage.createCategory({
       name: "Electronics",
       description: "Latest electronic gadgets and devices",
-      imageUrl: "/attached_assets/generated_images/Electronics_category_banner_dec1736c.png",
+      imageUrl: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&h=400&fit=crop&crop=center",
     });
 
     const accessoriesCategory = await storage.createCategory({
       name: "Accessories",
       description: "Premium accessories for your devices",
-      imageUrl: "/attached_assets/generated_images/Accessories_category_banner_71e74d2b.png",
+      imageUrl: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&h=400&fit=crop&crop=center",
     });
 
     await storage.createProduct({
       name: "Premium Wireless Headphones",
       description: "High-quality wireless headphones with active noise cancellation",
       price: "199.99",
-      imageUrl: "/attached_assets/generated_images/Wireless_headphones_product_69069bc7.png",
+      imageUrl: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&h=500&fit=crop&crop=center",
       categoryId: electronicsCategory.id,
       stock: 50,
       rating: "4.8",
@@ -51,7 +66,7 @@ export async function seedDatabase() {
       name: "Smart Watch Pro",
       description: "Advanced smartwatch with health tracking features",
       price: "299.99",
-      imageUrl: "/attached_assets/generated_images/Smartwatch_product_photo_d6144e07.png",
+      imageUrl: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&h=500&fit=crop&crop=center",
       categoryId: electronicsCategory.id,
       stock: 30,
       rating: "4.7",
@@ -61,7 +76,7 @@ export async function seedDatabase() {
       name: "Mechanical Gaming Keyboard",
       description: "RGB mechanical keyboard with customizable switches",
       price: "149.99",
-      imageUrl: "/attached_assets/generated_images/Mechanical_keyboard_product_53a4dd08.png",
+      imageUrl: "https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=500&h=500&fit=crop&crop=center",
       categoryId: accessoriesCategory.id,
       stock: 40,
       rating: "4.9",
@@ -71,7 +86,7 @@ export async function seedDatabase() {
       name: "Premium Laptop Backpack",
       description: "Durable laptop backpack with multiple compartments",
       price: "79.99",
-      imageUrl: "/attached_assets/generated_images/Laptop_backpack_product_603bc025.png",
+      imageUrl: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&h=500&fit=crop&crop=center",
       categoryId: accessoriesCategory.id,
       stock: 60,
       rating: "4.6",
@@ -81,7 +96,7 @@ export async function seedDatabase() {
       name: "Wireless Ergonomic Mouse",
       description: "Comfortable ergonomic mouse for all-day use",
       price: "59.99",
-      imageUrl: "/attached_assets/generated_images/Wireless_mouse_product_e8d14e29.png",
+      imageUrl: "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=500&h=500&fit=crop&crop=center",
       categoryId: accessoriesCategory.id,
       stock: 75,
       rating: "4.5",
@@ -91,7 +106,7 @@ export async function seedDatabase() {
       name: "Portable Bluetooth Speaker",
       description: "Powerful portable speaker with 12-hour battery life",
       price: "89.99",
-      imageUrl: "/attached_assets/generated_images/Bluetooth_speaker_product_ddbd04a8.png",
+      imageUrl: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500&h=500&fit=crop&crop=center",
       categoryId: electronicsCategory.id,
       stock: 45,
       rating: "4.8",

@@ -19,6 +19,8 @@ export interface IStorage {
   getAllCategories(): Promise<Category[]>;
   getCategory(id: string): Promise<Category | undefined>;
   createCategory(category: InsertCategory): Promise<Category>;
+  updateCategory(id: string, updates: Partial<InsertCategory>): Promise<Category | undefined>;
+  updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined>;
   
   getAllProducts(): Promise<Product[]>;
   getProduct(id: string): Promise<Product | undefined>;
@@ -38,6 +40,9 @@ export interface IStorage {
   getOrder(id: string): Promise<Order | undefined>;
   getCustomerOrders(customerId: string): Promise<Order[]>;
   getAllOrders(): Promise<(Order & { customer: Customer })[]>;
+  updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
+  deleteOrder(id: string): Promise<void>;
+  deletePaymentByOrder(orderId: string): Promise<void>;
   
   createOrderItem(item: InsertOrderItem): Promise<OrderItem>;
   getOrderItems(orderId: string): Promise<(OrderItem & { product: Product })[]>;
@@ -76,6 +81,22 @@ export class PostgresStorage implements IStorage {
     return result[0];
   }
 
+  async updateCategory(id: string, updates: Partial<InsertCategory>): Promise<Category | undefined> {
+    const result = await db.update(schema.categories)
+      .set(updates)
+      .where(eq(schema.categories.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined> {
+    const result = await db.update(schema.products)
+      .set(updates)
+      .where(eq(schema.products.id, id))
+      .returning();
+    return result[0];
+  }
+
   async getAllProducts(): Promise<Product[]> {
     return await db.select().from(schema.products);
   }
@@ -96,11 +117,6 @@ export class PostgresStorage implements IStorage {
 
   async updateProductStock(id: string, stock: number): Promise<void> {
     await db.update(schema.products).set({ stock }).where(eq(schema.products.id, id));
-  }
-
-  async updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined> {
-    const result = await db.update(schema.products).set(updates).where(eq(schema.products.id, id)).returning();
-    return result[0];
   }
 
   async deleteProduct(id: string): Promise<void> {
@@ -180,6 +196,14 @@ export class PostgresStorage implements IStorage {
     }));
   }
 
+  async updateOrderStatus(id: string, status: string): Promise<Order | undefined> {
+    const result = await db.update(schema.orders)
+      .set({ status })
+      .where(eq(schema.orders.id, id))
+      .returning();
+    return result[0];
+  }
+
   async createOrderItem(item: InsertOrderItem): Promise<OrderItem> {
     const result = await db.insert(schema.orderItems).values(item).returning();
     return result[0];
@@ -206,6 +230,16 @@ export class PostgresStorage implements IStorage {
   async getPayment(orderId: string): Promise<Payment | undefined> {
     const result = await db.select().from(schema.payments).where(eq(schema.payments.orderId, orderId));
     return result[0];
+  }
+
+  async deletePaymentByOrder(orderId: string): Promise<void> {
+    await db.delete(schema.payments).where(eq(schema.payments.orderId, orderId));
+  }
+
+  async deleteOrder(id: string): Promise<void> {
+    // remove payment first to satisfy FK, order_items are ON DELETE CASCADE
+    await this.deletePaymentByOrder(id);
+    await db.delete(schema.orders).where(eq(schema.orders.id, id));
   }
 }
 

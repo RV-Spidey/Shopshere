@@ -1,5 +1,4 @@
 import ProductCard from '../ProductCard'
-import productImage from '@assets/generated_images/Wireless_headphones_product_69069bc7.png'
 
 export default function ProductCardExample() {
   return (
@@ -7,9 +6,9 @@ export default function ProductCardExample() {
       <ProductCard
         id="1"
         name="Premium Wireless Headphones"
-        price={199.99}
-        image={productImage}
-        rating={4.8}
+        price="199.99"
+        image="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&h=500&fit=crop&crop=center"
+        rating="4.8"
         inStock={true}
       />
     </div>
